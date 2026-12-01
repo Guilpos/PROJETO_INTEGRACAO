@@ -115,7 +115,7 @@ loginForm.addEventListener('submit', async (e) => {
       // Trava de domínio corporativo
       const dominioValido = DOMINIOS_PERMITIDOS.some((dominio) => email.endsWith(dominio));
       if (!dominioValido) {
-        mostrarAlerta(`Cadastro permitido apenas para e-mails corporativos (${DOMINIOS_PERMITIDOS.join(', ')}).`);
+        mostrarAlerta(`Dominio de e-mail inválido. Use um e-mail corporativo válido.`);
         return;
       }
 
