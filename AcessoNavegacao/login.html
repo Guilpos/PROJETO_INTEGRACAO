@@ -51,17 +51,36 @@
           <div class="login-card">
             <div class="login-top">
               <span class="status-dot"></span>
-              <span>Área restrita</span>
+              <span id="statusBadgeText">Área restrita</span>
             </div>
 
-            <h2>Entrar</h2>
+            <h2 id="authTitle">Entrar</h2>
 
             <form class="login-form" id="loginForm">
+              <!-- Campos exclusivos do cadastro (ocultos no modo Login) -->
+              <div id="registerFields" class="d-none">
+                <div class="form-field">
+                  <label for="nomeCompleto">Nome completo</label>
+                  <div class="field-wrap">
+                    <i class="bi bi-person-badge"></i>
+                    <input id="nomeCompleto" name="nomeCompleto" type="text" placeholder="Seu nome completo" autocomplete="name">
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="cargo">Cargo</label>
+                  <div class="field-wrap">
+                    <i class="bi bi-briefcase"></i>
+                    <input id="cargo" name="cargo" type="text" placeholder="Ex: Operacional, Analista...">
+                  </div>
+                </div>
+              </div>
+
               <div class="form-field">
-                <label for="email">Usuário</label>
+                <label for="email">E-mail corporativo</label>
                 <div class="field-wrap">
                   <i class="bi bi-person"></i>
-                  <input id="email" name="email" type="email" placeholder="seu@email.com" autocomplete="username" required>
+                  <input id="email" name="email" type="email" placeholder="seu@tecksolucoes.com.br" autocomplete="username" required>
                 </div>
               </div>
 
@@ -73,18 +92,26 @@
                 </div>
               </div>
 
-              <div class="form-options">
+              <div class="form-options" id="loginOptions">
                 <label class="checkbox">
                   <input type="checkbox" id="remember" name="remember">
                   <span>Lembrar-me</span>
                 </label>
               </div>
 
-              <!-- Mensagem de erro dinâmica (oculta por padrão) -->
+              <!-- Mensagem dinâmica de erro ou sucesso (oculta por padrão) -->
               <div id="loginError" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
 
               <button type="submit" class="primary-btn" id="btnSubmit">Entrar</button>
             </form>
+
+            <!-- Alternador entre Login e Autocadastro -->
+            <div class="text-center mt-3 pt-2 border-top">
+              <span id="toggleAuthText" class="small text-secondary">Não tem acesso?</span>
+              <button type="button" id="btnToggleAuth" class="btn btn-link btn-sm p-0 ms-1 fw-semibold text-decoration-none">
+                Criar conta
+              </button>
+            </div>
           </div>
         </div>
       </section>
