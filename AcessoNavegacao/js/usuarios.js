@@ -86,7 +86,7 @@ async function carregarListaUsuarios() {
             : `<button class="btn btn-sm ${u.ativo ? 'btn-outline-danger' : 'btn-outline-success'}"
                        onclick="alternarStatusUsuario('${u.id}', ${!u.ativo})">
                  ${u.ativo ? 'Desativar' : 'Ativar'}
-               </button>`
+                 </button>`
           }
         </td>
       </tr>
