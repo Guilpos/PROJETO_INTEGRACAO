@@ -61,7 +61,7 @@
 
             <form class="login-form" id="loginForm">
               <!-- Campos exclusivos do cadastro (ocultos no modo Login) -->
-              <div id="registerFields" class="d-none">
+              <div id="registerFields" class="register-fields d-none">
                 <div class="form-field">
                   <label for="nomeCompleto">Nome completo</label>
                   <div class="field-wrap">
@@ -83,7 +83,7 @@
                 <label for="email">E-mail corporativo</label>
                 <div class="field-wrap">
                   <i class="bi bi-person"></i>
-                  <input id="email" name="email" type="email" placeholder="seu@email.com" autocomplete="username" required>
+                  <input id="email" name="email" type="email" placeholder="seu.nome@akrk.com.br" autocomplete="username" required>
                 </div>
               </div>
 
@@ -93,6 +93,10 @@
                   <i class="bi bi-lock"></i>
                   <input id="password" name="password" type="password" placeholder="••••••••"
                     autocomplete="current-password" required>
+                  <button type="button" class="toggle-password-btn" id="btnTogglePassword"
+                    aria-label="Mostrar ou ocultar senha" title="Mostrar senha">
+                    <i class="bi bi-eye" id="togglePasswordIcon"></i>
+                  </button>
                 </div>
               </div>
 
@@ -104,13 +108,13 @@
               </div>
 
               <!-- Mensagem dinâmica de erro ou sucesso (oculta por padrão) -->
-              <div id="loginError" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
+              <div id="loginError" class="alert alert-danger py-2 px-3 small mb-0 d-none" role="alert"></div>
 
               <button type="submit" class="primary-btn" id="btnSubmit">Entrar</button>
             </form>
 
             <!-- Alternador entre Login e Autocadastro -->
-            <div class="text-center mt-3 pt-2 border-top">
+            <div class="auth-switch text-center mt-3 pt-3 border-top">
               <span id="toggleAuthText" class="small text-secondary">Não tem acesso?</span>
               <button type="button" id="btnToggleAuth" class="btn btn-link btn-sm p-0 ms-1 fw-semibold text-decoration-none">
                 Criar conta

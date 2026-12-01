@@ -197,3 +197,16 @@ loginForm.addEventListener('submit', async (e) => {
     btnSubmit.textContent = modoCadastro ? 'Cadastrar' : 'Entrar';
   }
 });
+
+// 5. Botão para ver/ocultar a senha
+const btnTogglePassword = document.getElementById('btnTogglePassword');
+const togglePasswordIcon = document.getElementById('togglePasswordIcon');
+
+if (btnTogglePassword && togglePasswordIcon) {
+  btnTogglePassword.addEventListener('click', () => {
+    const isPassword = passwordInput.type === 'password';
+    passwordInput.type = isPassword ? 'text' : 'password';
+    togglePasswordIcon.className = isPassword ? 'bi bi-eye-slash' : 'bi bi-eye';
+    btnTogglePassword.title = isPassword ? 'Ocultar senha' : 'Mostrar senha';
+  });
+}
