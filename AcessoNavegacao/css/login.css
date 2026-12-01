@@ -1,14 +1,15 @@
-/* ===== CORES E CONFIGURAÇÕES GERAIS ===== */
+/* ===== CORES E CONFIGURAÇÕES GERAIS (PALETA GRUPO AKRK) ===== */
 :root {
-  --ink: #161a24;
-  --ink-soft: #6d7280;
-  --panel: #202534;
-  --panel-light: #292f40;
-  --line: #343b4d;
-  --green: #62d3a5;
-  --blue: #78a9f2;
-  --pink: #ed98bd;
-  --shadow-soft: 0 32px 80px rgba(39, 46, 63, 0.18);
+  --ink: #0f213e;
+  --ink-soft: #647084;
+  --panel: #13294b;       /* Azul-marinho principal do logo */
+  --panel-light: #1b3864;
+  --accent-blue: #234b8a; /* Azul institucional para botões e destaques */
+  --line: #274472;
+  --green: #45b88a;
+  --blue: #6da3f5;
+  --silver: #9aa4b4;      /* Cinza metálico do "AKRK" */
+  --shadow-soft: 0 32px 80px rgba(15, 33, 62, 0.22);
 }
 
 /* ===== BASE DA PÁGINA ===== */
@@ -26,9 +27,9 @@ html, body {
 
 body {
   background:
-    radial-gradient(circle at 12% 18%, rgba(120, 169, 242, 0.12), transparent 24rem),
-    radial-gradient(circle at 88% 82%, rgba(237, 152, 189, 0.11), transparent 22rem),
-    #edf1f6;
+    radial-gradient(circle at 12% 18%, rgba(35, 75, 138, 0.14), transparent 26rem),
+    radial-gradient(circle at 88% 82%, rgba(154, 164, 180, 0.16), transparent 24rem),
+    #eef2f7;
   color: var(--ink);
 }
 
@@ -55,22 +56,25 @@ body {
 .auth-empty-panel {
   position: relative;
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: clamp(36px, 5vw, 56px);
   min-height: 620px;
+  padding: clamp(40px, 5vw, 60px) clamp(38px, 5vw, 64px);
   overflow: hidden;
   background:
-    linear-gradient(145deg, rgba(120, 169, 242, 0.08), transparent 42%),
-    var(--panel);
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+    linear-gradient(155deg, rgba(109, 163, 245, 0.14), transparent 48%),
+    linear-gradient(180deg, #163159 0%, #0e203d 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .visual-grid {
   position: absolute;
   inset: 0;
-  opacity: 0.22;
+  opacity: 0.18;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+    linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
   background-size: 44px 44px;
   mask-image: linear-gradient(to bottom, transparent 5%, #000 55%, #000);
 }
@@ -82,12 +86,12 @@ body {
 }
 
 .visual-orb-one {
-  width: 230px;
-  height: 230px;
+  width: 240px;
+  height: 240px;
   right: -85px;
   top: -65px;
-  background: rgba(120, 169, 242, 0.16);
-  box-shadow: 0 0 80px rgba(120, 169, 242, 0.12);
+  background: rgba(109, 163, 245, 0.18);
+  box-shadow: 0 0 80px rgba(109, 163, 245, 0.15);
 }
 
 .visual-orb-two {
@@ -95,15 +99,39 @@ body {
   height: 150px;
   left: 62%;
   top: 18%;
-  border: 1px solid rgba(237, 152, 189, 0.25);
-  background: rgba(237, 152, 189, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* ===== LOGO FLUTUANDO DIRETO NO TOPO (SEM CAIXA BRANCA) ===== */
+.visual-header {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 0;
+}
+
+.visual-logo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.visual-logo-badge img {
+  display: block;
+  height: 54px;
+  width: auto;
+  object-fit: contain;
 }
 
 .visual-content {
   position: relative;
   z-index: 1;
   width: 100%;
-  padding: clamp(38px, 5vw, 64px);
+  padding: 0;
   color: #fff;
 }
 
@@ -116,13 +144,13 @@ body {
 }
 
 .visual-content h1 span {
-  color: #b9d2f6;
+  color: #9ec2fa;
 }
 
 .visual-content > p {
   max-width: 430px;
   margin: 0;
-  color: #adb4c2;
+  color: #c2cde0;
   font-size: 1rem;
   line-height: 1.7;
 }
@@ -139,8 +167,8 @@ body {
   gap: 10px;
   min-width: 155px;
   padding: 12px 14px;
-  background: rgba(255, 255, 255, 0.055);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 14px;
   backdrop-filter: blur(10px);
 }
@@ -160,7 +188,7 @@ body {
 
 .visual-metrics small {
   margin-top: 2px;
-  color: #969dab;
+  color: #b4c0d4;
   font-size: 0.68rem;
 }
 
@@ -169,7 +197,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: clamp(28px, 4vw, 48px);
-  background: #f9fafc;
+  background: #f8fafd;
 }
 
 .auth-content {
@@ -178,30 +206,31 @@ body {
   flex-direction: column;
 }
 
-/* ===== IDENTIFICAÇÃO DO GRUPO ===== */
+/* ===== IDENTIFICAÇÃO DO SISTEMA (DIREITA) ===== */
 .brand-wrap {
   width: 100%;
-  margin-bottom: 22px;
+  margin-bottom: 18px;
   padding-left: 2px;
 }
 
-.brand {
-  color: var(--ink);
-  font-size: clamp(1.55rem, 2vw, 1.85rem);
+.brand-mobile-only {
+  display: none;
+  margin-bottom: 6px;
+  color: var(--panel);
+  font-size: 1.65rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   line-height: 1.2;
 }
 
-.brand span {
+.brand-mobile-only span {
   margin: 0 8px;
-  color: #9ba1ae;
+  color: var(--silver);
 }
 
 .brand-sub {
-  margin-top: 6px;
-  color: #8b919e;
-  font-size: 0.7rem;
+  color: #647084;
+  font-size: 0.76rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -212,9 +241,9 @@ body {
   width: 100%;
   padding: clamp(24px, 2.8vw, 32px);
   background: #fff;
-  border: 1px solid #e7eaf0;
+  border: 1px solid #e3e8f0;
   border-radius: 20px;
-  box-shadow: 0 20px 50px rgba(36, 43, 58, 0.08);
+  box-shadow: 0 20px 50px rgba(19, 41, 75, 0.08);
 }
 
 .login-top {
@@ -222,7 +251,7 @@ body {
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
-  color: #8b919e;
+  color: #647084;
   font-size: 0.745rem;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -233,7 +262,7 @@ body {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #45b88a;
+  background: var(--green);
   box-shadow: 0 0 14px rgba(69, 184, 138, 0.45);
 }
 
@@ -262,7 +291,7 @@ body {
 }
 
 .form-field label {
-  color: #535967;
+  color: #4a5568;
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -275,20 +304,20 @@ body {
   gap: 10px;
   height: 48px;
   padding: 0 14px;
-  background: #f8f9fb;
-  border: 1px solid #e3e6ec;
+  background: #f6f8fc;
+  border: 1px solid #dfe5ef;
   border-radius: 12px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
 .field-wrap:focus-within {
   background: #fff;
-  border-color: rgba(120, 169, 242, 0.9);
-  box-shadow: 0 0 0 3px rgba(120, 169, 242, 0.13);
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px rgba(35, 75, 138, 0.12);
 }
 
 .field-wrap > i {
-  color: #9298a6;
+  color: #8894a8;
   font-size: 1.05rem;
   flex-shrink: 0;
 }
@@ -304,7 +333,7 @@ body {
 }
 
 .field-wrap input::placeholder {
-  color: #a1a6b1;
+  color: #9ba5b5;
 }
 
 .toggle-password-btn {
@@ -314,7 +343,7 @@ body {
   padding: 4px;
   border: 0;
   background: transparent;
-  color: #9298a6;
+  color: #8894a8;
   font-size: 1.05rem;
   cursor: pointer;
   transition: color 0.15s ease;
@@ -331,7 +360,7 @@ body {
   justify-content: space-between;
   gap: 12px;
   margin-top: 2px;
-  color: #777d8b;
+  color: #647084;
   font-size: 0.84rem;
 }
 
@@ -343,7 +372,7 @@ body {
 }
 
 .checkbox input {
-  accent-color: #45b88a;
+  accent-color: var(--accent-blue);
   cursor: pointer;
 }
 
@@ -353,7 +382,7 @@ body {
   margin-top: 4px;
   border: 0;
   border-radius: 12px;
-  background: linear-gradient(135deg, #1f293d, #30394d);
+  background: linear-gradient(135deg, #13294b, #234b8a);
   color: #fff;
   font-size: 0.94rem;
   font-weight: 700;
@@ -361,13 +390,13 @@ body {
   text-transform: uppercase;
   cursor: pointer;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 0 14px 24px rgba(31, 41, 61, 0.18);
+  box-shadow: 0 14px 24px rgba(19, 41, 75, 0.22);
 }
 
 .primary-btn:hover {
   transform: translateY(-1px);
-  background: linear-gradient(135deg, #29344a, #3a4560);
-  box-shadow: 0 16px 28px rgba(31, 41, 61, 0.24);
+  background: linear-gradient(135deg, #1a3663, #2b59a1);
+  box-shadow: 0 16px 28px rgba(19, 41, 75, 0.28);
 }
 
 .primary-btn:disabled {
@@ -377,11 +406,11 @@ body {
 }
 
 .auth-switch button {
-  color: #3b6fd8;
+  color: var(--accent-blue);
 }
 
 .auth-switch button:hover {
-  color: #2753ad;
+  color: var(--panel);
 }
 
 /* ===== AJUSTE PARA TELAS MENORES ===== */
@@ -394,6 +423,10 @@ body {
 
   .auth-empty-panel {
     display: none;
+  }
+
+  .brand-mobile-only {
+    display: block;
   }
 }
 
