@@ -18,12 +18,12 @@
     <!-- Sidebar lateral -->
     <aside class="sidebar" id="sidebar" aria-label="Sidebar de navegação">
       <!-- Cabeçalho da sidebar -->
-      <header class="top d-flex justify-content-between align-items-start p-3 pt-4">
-        <div class="hide-c">
-          <div class="brand">Grupo<span>||</span>AKRK</div>
+      <header class="top d-flex justify-content-between align-items-center p-3 pt-4">
+        <div class="brand-area hide-c">
+          <img src="./img/grupoakrk_logo (branco) 9.png" alt="Grupo AKRK" class="sidebar-logo">
           <div class="brand-sub">Gestão de Lançamentos</div>
         </div>
-        <div class="brand d-none show-c">||</div>
+        <div class="brand-mini d-none show-c" title="Grupo AKRK">||</div>
         <button class="icon-btn hide-c" title="Notificações" aria-label="Notificações">
           <i class="bi bi-bell"></i>
         </button>
@@ -39,7 +39,6 @@
 
         <h2 class="section-label">Módulos</h2>
 
-        <!-- Para criar um grupo, copie o botão e o bloco collapse; use em data-sistema-grupo o valor da coluna sistemas.grupo. -->
         <!-- Grupo de lançamentos -->
         <button class="nav-item-btn" data-bs-toggle="collapse" data-bs-target="#m1" aria-expanded="false" title="Lançamentos" aria-label="Lançamentos">
           <i class="bi bi-credit-card c-pink"></i>
@@ -48,7 +47,6 @@
         </button>
         <div class="collapse" id="m1">
           <ul class="submenu my-1" id="submenuLancamentos" data-sistema-grupo="lancamentos">
-            </li>
             <li class="sistemas-loading">
               <span class="submenu-loading">Carregando sistemas...</span>
             </li>
