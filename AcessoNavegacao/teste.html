@@ -100,9 +100,13 @@
     <!-- Conteúdo principal (Palco de Início + Gestão de Usuários + Iframes) -->
     <main class="flex-grow-1 iframe-stage" id="mainStage" aria-label="Conteúdo principal">
       <!-- Tela inicial padrão -->
-      <div id="homeView" class="p-5">
-        <h1 class="h3 fw-bold">Início</h1>
-        <p class="text-secondary">Bem-vindo ao painel do Grupo AKRK. Selecione um módulo no menu lateral para começar.</p>
+      <div id="homeView" class="p-4 p-md-5">
+        <div class="mb-4">
+          <h1 class="h3 fw-bold mb-1" id="welcomeTitle">Olá!</h1>
+          <p class="text-secondary mb-0" id="welcomeSubtitle">
+            Bem-vindo ao painel do Grupo AKRK. Selecione um módulo no menu lateral para começar.
+          </p>
+        </div>
       </div>
 
       <!-- Tela de Gestão de Usuários (Visível apenas para perfil MASTER ao clicar em Usuários) -->
