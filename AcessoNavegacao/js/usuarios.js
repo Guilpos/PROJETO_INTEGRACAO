@@ -54,15 +54,14 @@
       btnSalvar.textContent = 'Salvando...';
 
       try {
+        // Atualiza a senha no Supabase Auth
         const { error: authError } = await supabaseClient.auth.updateUser({
           password: senha1
         });
         if (authError) throw authError;
 
-        const { error: dbError } = await supabaseClient
-          .from('usuarios')
-          .update({ trocar_senha: false })
-          .eq('id', userId);
+        // Desliga a flag trocar_senha no banco via RPC segura (evita bloqueio de RLS)
+        const { error: dbError } = await supabaseClient.rpc('concluir_primeiro_acesso_senha');
         if (dbError) throw dbError;
 
         usuarioSalvo.trocar_senha = false;
