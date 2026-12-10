@@ -1,4 +1,87 @@
 // ==========================================================
+// VERIFICAÇÃO DE TROCA OBRIGATÓRIA DE SENHA (CONSULTA DIRETA NO BANCO)
+// ==========================================================
+(async function verificarPrimeiroAcesso() {
+  try {
+    // 1. Pega o usuário autenticado na sessão atual do Supabase
+    const { data: { user } } = await supabaseClient.auth.getUser();
+    const usuarioSalvo = JSON.parse(localStorage.getItem('akrk_usuario') || '{}');
+    const userId = user?.id || usuarioSalvo.id;
+
+    if (!userId) return;
+
+    // 2. Busca o status atualizado direto na tabela public.usuarios
+    const { data: perfilBanco, error } = await supabaseClient
+      .from('usuarios')
+      .select('trocar_senha')
+      .eq('id', userId)
+      .single();
+
+    if (error || !perfilBanco || perfilBanco.trocar_senha !== true) {
+      return;
+    }
+
+    // 3. Atualiza o localStorage e abre o modal bloqueante
+    usuarioSalvo.trocar_senha = true;
+    localStorage.setItem('akrk_usuario', JSON.stringify(usuarioSalvo));
+
+    const modalEl = document.getElementById('modalPrimeiroAcessoSenha');
+    const form = document.getElementById('formPrimeiroAcessoSenha');
+    const erroBox = document.getElementById('erroPrimeiroAcessoSenha');
+    const btnSalvar = document.getElementById('btnSalvarPrimeiroAcesso');
+    if (!modalEl || !form) return;
+
+    const modalInstance = new bootstrap.Modal(modalEl, {
+      backdrop: 'static',
+      keyboard: false
+    });
+    modalInstance.show();
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      erroBox.classList.add('d-none');
+
+      const senha1 = document.getElementById('novaSenhaPrimeiroAcesso').value;
+      const senha2 = document.getElementById('confirmarSenhaPrimeiroAcesso').value;
+
+      if (senha1 !== senha2) {
+        erroBox.textContent = 'As senhas não coincidem.';
+        erroBox.classList.remove('d-none');
+        return;
+      }
+
+      btnSalvar.disabled = true;
+      btnSalvar.textContent = 'Salvando...';
+
+      try {
+        // Atualiza a senha no Supabase Auth
+        const { error: authError } = await supabaseClient.auth.updateUser({
+          password: senha1
+        });
+        if (authError) throw authError;
+
+        // Desliga a flag trocar_senha no banco via RPC segura (evita bloqueio de RLS)
+        const { error: dbError } = await supabaseClient.rpc('concluir_primeiro_acesso_senha');
+        if (dbError) throw dbError;
+
+        usuarioSalvo.trocar_senha = false;
+        localStorage.setItem('akrk_usuario', JSON.stringify(usuarioSalvo));
+
+        modalInstance.hide();
+      } catch (err) {
+        erroBox.textContent = err.message || 'Não foi possível salvar a nova senha.';
+        erroBox.classList.remove('d-none');
+      } finally {
+        btnSalvar.disabled = false;
+        btnSalvar.textContent = 'Salvar e continuar';
+      }
+    });
+  } catch (err) {
+    console.error('Erro ao verificar primeiro acesso:', err);
+  }
+})();
+
+// ==========================================================
 // GESTÃO DE USUÁRIOS (EXCLUSIVO PERFIL MASTER)
 // ==========================================================
 const btnUsuarios = document.getElementById('btnUsuarios');
@@ -6,6 +89,20 @@ const formNovoUsuario = document.getElementById('formNovoUsuario');
 const tabelaUsuariosBody = document.getElementById('tabelaUsuariosBody');
 const usuariosAlert = document.getElementById('usuariosAlert');
 const modalUsuarioErro = document.getElementById('modalUsuarioErro');
+
+// Controle de visibilidade do bloco Administração (#menuMaster) na Sidebar
+(function controlarVisibilidadeMenuMaster() {
+  const perfil = JSON.parse(localStorage.getItem('akrk_usuario') || '{}');
+  const menuMaster = document.getElementById('menuMaster');
+
+  if (!menuMaster) return;
+
+  if (perfil.tipo_usuario === 'master') {
+    menuMaster.classList.remove('d-none');
+  } else {
+    menuMaster.remove();
+  }
+})();
 
 function exibirAlertaUsuarios(mensagem, tipo = 'success') {
   if (!usuariosAlert) return;
@@ -22,13 +119,11 @@ if (btnUsuarios) {
     const perfil = JSON.parse(localStorage.getItem('akrk_usuario'));
     if (!perfil || perfil.tipo_usuario !== 'master') return;
 
-    // Atualiza estado ativo na sidebar
     document.querySelectorAll('.nav-item-btn.active, .submenu a.active').forEach(el => {
       el.classList.remove('active');
     });
     btnUsuarios.classList.add('active');
 
-    // Esconde Home e Iframes, mostra tela de Usuários
     homeView.classList.add('d-none');
     document.querySelectorAll('.app-frame').forEach(f => f.classList.remove('active'));
     if (usuariosView) usuariosView.classList.remove('d-none');
@@ -65,6 +160,8 @@ async function carregarListaUsuarios() {
       ? '<span class="badge bg-success-subtle text-success">Ativo</span>'
       : '<span class="badge bg-danger-subtle text-danger">Inativo</span>';
 
+    const nomeEscapado = String(u.nome_completo || '').replace(/'/g, "\\'");
+
     return `
       <tr>
         <td class="fw-medium">${u.nome_completo}</td>
@@ -81,21 +178,80 @@ async function carregarListaUsuarios() {
         </td>
         <td>${badgeStatus}</td>
         <td class="text-end">
-          ${ehProprioUsuario
-            ? '<span class="text-muted small">Você</span>'
-            : `<button class="btn btn-sm ${u.ativo ? 'btn-outline-danger' : 'btn-outline-success'}"
-                       onclick="alternarStatusUsuario('${u.id}', ${!u.ativo})">
-                 ${u.ativo ? 'Desativar' : 'Ativar'}
+          <div class="d-inline-flex gap-1 align-items-center">
+            <button class="btn btn-sm btn-outline-secondary"
+                    title="Alterar senha"
+                    onclick="abrirModalResetSenha('${u.id}', '${nomeEscapado}')">
+              <i class="bi bi-key"></i> Senha
+            </button>
+            ${ehProprioUsuario
+              ? '<span class="text-muted small ms-1">Você</span>'
+              : `<button class="btn btn-sm ${u.ativo ? 'btn-outline-danger' : 'btn-outline-success'}"
+                         onclick="alternarStatusUsuario('${u.id}', ${!u.ativo})">
+                   ${u.ativo ? 'Desativar' : 'Ativar'}
                  </button>`
-          }
+            }
+          </div>
         </td>
       </tr>
     `;
   }).join('');
 }
 
-// 3. Cadastrar novo usuário pelo Modal
+// 2.1 Abrir modal e salvar nova senha pelo Master
+window.abrirModalResetSenha = function (userId, nomeUsuario) {
+  const modalEl = document.getElementById('modalResetSenhaAdmin');
+  const form = document.getElementById('formResetSenhaAdmin');
+  const erroBox = document.getElementById('resetSenhaErro');
+  if (!modalEl || !form) return;
 
+  form.reset();
+  erroBox.classList.add('d-none');
+  document.getElementById('resetSenhaUsuarioId').value = userId;
+  document.getElementById('resetSenhaNomeUsuario').textContent = nomeUsuario;
+  document.getElementById('resetExigirTroca').checked = true;
+
+  bootstrap.Modal.getOrCreateInstance(modalEl).show();
+};
+
+const formResetSenhaAdmin = document.getElementById('formResetSenhaAdmin');
+if (formResetSenhaAdmin) {
+  formResetSenhaAdmin.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const erroBox = document.getElementById('resetSenhaErro');
+    const btnConfirmar = document.getElementById('btnConfirmarResetSenha');
+    erroBox.classList.add('d-none');
+
+    const userId = document.getElementById('resetSenhaUsuarioId').value;
+    const novaSenha = document.getElementById('resetNovaSenhaInput').value;
+    const exigirTroca = document.getElementById('resetExigirTroca').checked;
+
+    btnConfirmar.disabled = true;
+    btnConfirmar.textContent = 'Salvando...';
+
+    try {
+      const { error } = await supabaseClient.rpc('admin_alterar_senha', {
+        p_usuario_id: userId,
+        p_nova_senha: novaSenha,
+        p_exigir_troca: exigirTroca
+      });
+
+      if (error) throw error;
+
+      const modalEl = document.getElementById('modalResetSenhaAdmin');
+      bootstrap.Modal.getInstance(modalEl)?.hide();
+      exibirAlertaUsuarios('Senha alterada com sucesso!');
+    } catch (err) {
+      erroBox.textContent = err.message || 'Erro ao alterar a senha.';
+      erroBox.classList.remove('d-none');
+    } finally {
+      btnConfirmar.disabled = false;
+      btnConfirmar.textContent = 'Salvar Senha';
+    }
+  });
+}
+
+// 3. Cadastrar novo usuário pelo Modal
 if (formNovoUsuario) {
   formNovoUsuario.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -108,10 +264,15 @@ if (formNovoUsuario) {
     const cargo = document.getElementById('novoCargo').value.trim();
     const tipoUsuario = document.getElementById('novoTipo').value;
 
-
-  // 3.1 Trava de dominio de email para cadastro de usuários
-
-    const dominio_permitido = ['@akrk.com.br', '@tecsolucoes.com.br', '@capital.com.br', '@dig.com.br', '@newagility.com.br', '@interno.centurionconsig.com.br', '@centurionconsig.com.br'];
+    const dominio_permitido = [
+      '@akrk.com.br',
+      '@tecsolucoes.com.br',
+      '@capital.com.br',
+      '@dig.com.br',
+      '@newagility.com.br',
+      '@interno.centurionconsig.com.br',
+      '@centurionconsig.com.br'
+    ];
     const dominio_valido = dominio_permitido.some(dominio => email.endsWith(dominio));
 
     if (!dominio_valido) {
@@ -154,7 +315,6 @@ if (formNovoUsuario) {
         return;
       }
 
-      // Fecha o modal, limpa o formulário e recarrega a tabela
       const modalEl = document.getElementById('modalNovoUsuario');
       const modalInstance = bootstrap.Modal.getInstance(modalEl);
       modalInstance.hide();
@@ -203,19 +363,4 @@ window.alternarStatusUsuario = async function (userId, novoStatus) {
     exibirAlertaUsuarios(novoStatus ? 'Usuário ativado!' : 'Usuário desativado!');
     carregarListaUsuarios();
   }
-
-  const { data: { session } } = await supabaseClient.auth.getSession();
-
-  const { error: erroCadastro } = await supabaseClient.functions.invoke('criar-usuario', {
-  headers: {
-    Authorization: `Bearer ${session?.access_token}`
-  },
-  body: {
-    nome_completo: nome,
-    email,
-    senha,
-    tipo_usuario: tipoUsuario,
-    cargo
-  }
-  });
 };
