@@ -254,4 +254,42 @@ btnTheme?.addEventListener('click', () => {
   aplicarTema(temaAtual === 'dark' ? 'light' : 'dark');
 });
 
+// 9. Atualizar saudação do usuário no início
+function atualizarSaudacaoUsuario() {
+  const welcomeTitle = document.getElementById('welcomeTitle');
+  const welcomeBadge = document.getElementById('welcomeBadge');
+  if (!welcomeTitle) return;
+
+  // Define a saudação de acordo com a hora do dia
+  const hora = new Date().getHours();
+  let saudacao = 'Olá';
+  if (hora >= 5 && hora < 12) saudacao = 'Bom dia';
+  else if (hora >= 12 && hora < 18) saudacao = 'Boa tarde';
+  else saudacao = 'Boa noite';
+
+  // Pega o primeiro nome salvo no localStorage pelo login.js
+  let primeiroNome = '';
+  try {
+    const usuarioSalvo = JSON.parse(localStorage.getItem('akrk_usuario') || '{}');
+    if (usuarioSalvo.nome_completo) {
+      primeiroNome = usuarioSalvo.nome_completo.trim().split(' ')[0];
+      // Formata a primeira letra maiúscula e o restante minúsculo
+      primeiroNome = primeiroNome.charAt(0).toUpperCase() + primeiroNome.slice(1).toLowerCase();
+    }
+    if (usuarioSalvo.cargo) {
+      cargo = usuarioSalvo.cargo;
+    }
+  } catch (e) {
+    console.warn('Não foi possível ler os dados do usuário:', e);
+  }
+
+  welcomeTitle.textContent = primeiroNome
+    ? `${saudacao}, ${primeiroNome}!`
+    : `${saudacao}!`;
+
+}
+
+atualizarSaudacaoUsuario();
+
+
 }

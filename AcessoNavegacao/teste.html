@@ -18,12 +18,12 @@
     <!-- Sidebar lateral -->
     <aside class="sidebar" id="sidebar" aria-label="Sidebar de navegação">
       <!-- Cabeçalho da sidebar -->
-      <header class="top d-flex justify-content-between align-items-start p-3 pt-4">
-        <div class="hide-c">
-          <div class="brand">Grupo<span>||</span>AKRK</div>
+      <header class="top d-flex justify-content-between align-items-center p-3 pt-4">
+        <div class="brand-area hide-c">
+          <img src="./img/grupoakrk_logo (branco) 9.png" alt="Grupo AKRK" class="sidebar-logo">
           <div class="brand-sub">Gestão de Lançamentos</div>
         </div>
-        <div class="brand d-none show-c">||</div>
+        <div class="brand-mini d-none show-c" title="Grupo AKRK">||</div>
         <button class="icon-btn hide-c" title="Notificações" aria-label="Notificações">
           <i class="bi bi-bell"></i>
         </button>
@@ -39,7 +39,6 @@
 
         <h2 class="section-label">Módulos</h2>
 
-        <!-- Para criar um grupo, copie o botão e o bloco collapse; use em data-sistema-grupo o valor da coluna sistemas.grupo. -->
         <!-- Grupo de lançamentos -->
         <button class="nav-item-btn" data-bs-toggle="collapse" data-bs-target="#m1" aria-expanded="false" title="Lançamentos" aria-label="Lançamentos">
           <i class="bi bi-credit-card c-pink"></i>
@@ -48,7 +47,6 @@
         </button>
         <div class="collapse" id="m1">
           <ul class="submenu my-1" id="submenuLancamentos" data-sistema-grupo="lancamentos">
-            </li>
             <li class="sistemas-loading">
               <span class="submenu-loading">Carregando sistemas...</span>
             </li>
@@ -102,9 +100,13 @@
     <!-- Conteúdo principal (Palco de Início + Gestão de Usuários + Iframes) -->
     <main class="flex-grow-1 iframe-stage" id="mainStage" aria-label="Conteúdo principal">
       <!-- Tela inicial padrão -->
-      <div id="homeView" class="p-5">
-        <h1 class="h3 fw-bold">Início</h1>
-        <p class="text-secondary">Bem-vindo ao painel do Grupo AKRK. Selecione um módulo no menu lateral para começar.</p>
+      <div id="homeView" class="p-4 p-md-5">
+        <div class="mb-4">
+          <h1 class="h3 fw-bold mb-1" id="welcomeTitle">Olá!</h1>
+          <p class="text-secondary mb-0" id="welcomeSubtitle">
+            Bem-vindo ao painel do Grupo AKRK. Selecione um módulo no menu lateral para começar.
+          </p>
+        </div>
       </div>
 
       <!-- Tela de Gestão de Usuários (Visível apenas para perfil MASTER ao clicar em Usuários) -->
@@ -179,7 +181,7 @@
               <div class="col-12 col-md-6">
                 <label for="novoTipo" class="form-label">Nível de acesso</label>
                 <select class="form-select" id="novoTipo" required>
-                  <option value="viewer">Viewer (Somente leitura)</option>
+                  <option value="viewer" selected>Viewer (Somente leitura)</option>
                   <option value="admin">Admin (Operacional)</option>
                   <option value="master">Master (Total)</option>
                 </select>

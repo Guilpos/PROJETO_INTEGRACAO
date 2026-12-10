@@ -86,7 +86,7 @@ async function carregarListaUsuarios() {
             : `<button class="btn btn-sm ${u.ativo ? 'btn-outline-danger' : 'btn-outline-success'}"
                        onclick="alternarStatusUsuario('${u.id}', ${!u.ativo})">
                  ${u.ativo ? 'Desativar' : 'Ativar'}
-               </button>`
+                 </button>`
           }
         </td>
       </tr>
@@ -95,6 +95,7 @@ async function carregarListaUsuarios() {
 }
 
 // 3. Cadastrar novo usuário pelo Modal
+
 if (formNovoUsuario) {
   formNovoUsuario.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -106,6 +107,18 @@ if (formNovoUsuario) {
     const senha = document.getElementById('novaSenha').value;
     const cargo = document.getElementById('novoCargo').value.trim();
     const tipoUsuario = document.getElementById('novoTipo').value;
+
+
+  // 3.1 Trava de dominio de email para cadastro de usuários
+
+    const dominio_permitido = ['@akrk.com.br', '@tecsolucoes.com.br', '@capital.com.br', '@dig.com.br', '@newagility.com.br', '@interno.centurionconsig.com.br', '@centurionconsig.com.br'];
+    const dominio_valido = dominio_permitido.some(dominio => email.endsWith(dominio));
+
+    if (!dominio_valido) {
+      modalUsuarioErro.textContent = 'O email informado não pertence a um domínio permitido.';
+      modalUsuarioErro.classList.remove('d-none');
+      return;
+    }
 
     btnSalvar.disabled = true;
     btnSalvar.textContent = 'Cadastrando...';
@@ -146,6 +159,7 @@ if (formNovoUsuario) {
       const modalInstance = bootstrap.Modal.getInstance(modalEl);
       modalInstance.hide();
       formNovoUsuario.reset();
+      document.getElementById('novoTipo').value = 'viewer';
 
       exibirAlertaUsuarios(`Usuário ${nome} cadastrado com sucesso!`);
       await carregarListaUsuarios();
@@ -189,4 +203,19 @@ window.alternarStatusUsuario = async function (userId, novoStatus) {
     exibirAlertaUsuarios(novoStatus ? 'Usuário ativado!' : 'Usuário desativado!');
     carregarListaUsuarios();
   }
+
+  const { data: { session } } = await supabaseClient.auth.getSession();
+
+  const { error: erroCadastro } = await supabaseClient.functions.invoke('criar-usuario', {
+  headers: {
+    Authorization: `Bearer ${session?.access_token}`
+  },
+  body: {
+    nome_completo: nome,
+    email,
+    senha,
+    tipo_usuario: tipoUsuario,
+    cargo
+  }
+  });
 };
