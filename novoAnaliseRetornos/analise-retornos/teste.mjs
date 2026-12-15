@@ -1,0 +1,26 @@
+
+import fs from 'fs'; import assert from 'assert/strict';
+import { parsearMoeda as p } from './moeda.js';
+import { localizarCabecalho, sugerirMolde, validarLinha } from './validador.js';
+import { criarAgregador, montarPayload } from './agregador.js';
+const c=(v)=>p(v).centavos; let n=0; const t=(a,b)=>{assert.deepEqual(a,b);n++;};
+t(c('1234.56'),123456); t(c('1.234,56'),123456); t(c('R$ 1.234,56'),123456); t(c(1234.56),123456);
+t(c('R$1.234.567'),123456700); t(c('50,45'),5045); t(c(1.005),101); t(c(0.1+0.2),30); t(c('  '),null); t(c(null),null);
+t(c('(10,00)'),-1000); t(p('12a,30').ok,false); t(p('R$ 1,2,3').ok,false); t(p('#').ok,false); t(p('10,004').aviso!=null,true);
+t(c('R$\u00a0348,23'),34823);
+const m={matricula:0,valor_lancado:1,valor_acatado:2,critica:3};
+t(validarLinha([1,100,0,''],m).critica,'Crítica não localizada');
+t(validarLinha([1,100,100,'SEM CRÍTICA'],m).critica,'');
+t(validarLinha([1,100,50,null],m).status,'ACATADO PARCIAL');
+t(validarLinha([1,100,150,null],m).tipo,'pendencia');
+t(validarLinha([1,0,0,'x'],m).tipo,'pendencia');
+t(validarLinha([null,100,100,null],m).tipo,'pendencia');
+t(validarLinha([1,100,null,'X'],m).status,'ZERADO/REJEITADO');
+t(validarLinha([null,null,null,null],m).tipo,'vazia');
+const rows=JSON.parse(fs.readFileSync('./amostra.json'));
+const h=localizarCabecalho([['Relatório'],...rows]); t(h,1);
+const molde=sugerirMolde(rows[0]); console.log('cabecalho',rows[0],'molde',molde);
+const ag=criarAgregador(molde); rows.slice(1).forEach((r,i)=>ag.adicionar(r,i+2)); const r=ag.resultado();
+console.log(JSON.stringify(r,null,1));
+console.log(JSON.stringify(montarPayload({convenioId:3,consignatariaId:1,produtoId:1,competencia:'2026-11',linhas:r.linhas,meta:{nome_arquivo:'a.xlsx',tamanho_bytes:11004,formato:'xlsx',duracao_ms:12}})).slice(0,300));
+console.log('asserts ok',n);
