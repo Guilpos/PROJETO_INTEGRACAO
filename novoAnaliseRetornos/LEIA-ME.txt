@@ -1,0 +1,12 @@
+ANÁLISE DE RETORNOS — ETAPA 3 (frontend)
+
+Estrutura a publicar (mesma pasta):
+  index.html              (substitui o atual)
+  retornos-app.js         (lógica nova: perfil, filtros, RPCs, modal, IA)
+  supabase-js.js, supabase.js, auth.js   (os que você já tem)
+  analise-retornos/
+    moeda.js, validador.js, agregador.js, parser.worker.js
+    vendor/xlsx.mjs       (BAIXAR de cdn.sheetjs.com — build ESM)
+
+Ordem de carga no index.html: supabase-js.js -> supabase.js -> auth.js -> retornos-app.js
+O Worker é "module worker": precisa ser servido por HTTP(S), não abre via file://.
