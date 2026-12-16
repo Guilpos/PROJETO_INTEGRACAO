@@ -158,11 +158,24 @@ async function recarregarSeletor(competencias) {
 }
 
 async function renderizar() {
-  if (!competenciaSelecionada) return;
+  if (!competenciaSelecionada) {
+    // Sem competência ainda: as pendências continuam funcionando
+    linhasPendentes = await carregarLinhasPendentes();
+    try {
+      renderizarPendencias();
+    } catch (e) {
+      console.error("Pendências:", e);
+    }
+    return;
+  }
   const lbl = document.getElementById("label-competencia");
   if (lbl) lbl.textContent = competenciaLabel(competenciaSelecionada);
 
-  linhasBase = await carregarLinhas(competenciaSelecionada);
+  // Base (competência selecionada) e pendências (todas) em paralelo
+  [linhasBase, linhasPendentes] = await Promise.all([
+    carregarLinhas(competenciaSelecionada),
+    carregarLinhasPendentes(),
+  ]);
 
   try {
     renderizarPendencias();
@@ -183,9 +196,19 @@ async function renderizar() {
 
 function renderizarPendencias() {
   let linhas;
-  if (abaAtiva === "lancamentos") linhas = filtroLancamentosHoje(linhasBase);
-  else if (abaAtiva === "cortes") linhas = filtroCortesHoje(linhasBase);
-  else linhas = filtroPeriodoLancamento(linhasBase);
+  // Fonte = linhasPendentes (TODAS as competências), não linhasBase
+  if (abaAtiva === "lancamentos")
+    linhas = filtroLancamentosHoje(linhasPendentes);
+  else if (abaAtiva === "cortes") linhas = filtroCortesHoje(linhasPendentes);
+  else linhas = filtroPeriodoLancamento(linhasPendentes);
+
+  if (ordenacaoPendencias.campo) {
+    linhas = ordenarLinhas(
+      linhas,
+      ordenacaoPendencias.campo,
+      ordenacaoPendencias.direcao,
+    );
+  }
 
   const aviso = document.getElementById("aviso-pendencias");
   const hojeTxt = formatarDataBR(hojeBR());
@@ -219,6 +242,9 @@ function renderizarPendencias() {
       escapar(l.convenio_nome) +
       "</td>" +
       "<td>" +
+      (l.competencia ? competenciaLabel(l.competencia) : "—") +
+      "</td>" +
+      "<td>" +
       formatarDataBR(l.data_de_corte) +
       "</td>" +
       "<td>" +
@@ -232,6 +258,18 @@ function renderizarPendencias() {
       "</td>";
     tbody.appendChild(tr);
   });
+  renderizarIndicadoresOrdenacaoPendencias();
+}
+
+function renderizarIndicadoresOrdenacaoPendencias() {
+  document
+    .querySelectorAll("#tabela-pendencias th[data-sort]")
+    .forEach((th) => {
+      th.innerHTML = th.dataset.label;
+      if (ordenacaoPendencias.campo === th.dataset.sort) {
+        th.innerHTML += ordenacaoPendencias.direcao === 1 ? " ▲" : " ▼";
+      }
+    });
 }
 
 function renderizarAlertas() {
@@ -275,12 +313,12 @@ function renderizarAlertas() {
       (it) => formatarDataBR(it.data_de_lancamento) + " (" + it.diaSemana + ")",
     ),
     bloco(
-      "Data de Lançamento com mais de 30 dias de distância",
+      "Data de Lançamento fora do mês da competência (±30 dias)",
       alertas.distanciaLancamento,
       (it) => formatarDataBR(it.data_de_lancamento),
     ),
     bloco(
-      "Data de Corte com mais de 30 dias de distância",
+      "Data de Corte fora do mês da competência (±30 dias)",
       alertas.distanciaCorte,
       (it) => formatarDataBR(it.data_de_corte),
     ),
@@ -504,13 +542,44 @@ async function excluirLinha(id, nomeConvenio) {
 async function criarCompetencia() {
   if (perfilAtual && !podeEditar(perfilAtual)) return;
 
-  const base = competenciaSelecionada || competenciaAtual();
-  const nova = proximaCompetencia(base);
+  // Sugestão inicial: mês seguinte à competência mais recente existente
+  const existentes = await carregarCompetencias(); // desc
+  const sugestao = existentes.length
+    ? proximaCompetencia(existentes[0])
+    : competenciaAtual();
+
+  const nova = await pedirCompetencia(sugestao);
+  if (!nova) return; // cancelou
+
+  if (!competenciaValida(nova)) {
+    alert("Competência inválida. Use o formato mês/ano.");
+    return;
+  }
+
+  // ---- Bloqueio de duplicidade (checagem no front) ----
+  if (existentes.includes(nova)) {
+    const ir = window.confirm(
+      "A competência " +
+        competenciaLabel(nova) +
+        " já existe e não será criada novamente.\n\nDeseja abri-la?",
+    );
+    if (ir) {
+      competenciaSelecionada = nova;
+      document.getElementById("seletor-competencia").value = nova;
+      ordenacaoBase = { campo: null, direcao: 1 };
+      await renderizar();
+    }
+    return;
+  }
+
+  const ehPassada = nova < competenciaAtual();
   const confirmar = window.confirm(
     "Criar a competência " +
       competenciaLabel(nova) +
+      (ehPassada ? " (ANTERIOR ao mês atual)" : "") +
       "?\n" +
-      "Serão criadas as linhas de todos os convênios ativos, em branco.",
+      "Serão criadas as linhas de todos os convênios ativos, em branco." +
+      (ehPassada ? "\nDepois, importe a planilha do período por cima." : ""),
   );
   if (!confirmar) return;
 
@@ -518,7 +587,12 @@ async function criarCompetencia() {
     nova_competencia: nova,
   });
   if (error) {
-    alert("Erro: " + error.message);
+    // 23505 = unique_violation (corrida entre dois usuários)
+    if (error.code === "23505") {
+      alert("A competência " + competenciaLabel(nova) + " já foi criada.");
+    } else {
+      alert("Erro: " + error.message);
+    }
     return;
   }
 
@@ -526,15 +600,60 @@ async function criarCompetencia() {
     alvoTipo: "competencia",
     alvo: competenciaLabel(nova),
     competencia: nova,
-    detalhe: { linhas: data },
+    detalhe: { linhas: data, retroativa: ehPassada },
   });
 
   const competencias = await carregarCompetencias();
   await recarregarSeletor(competencias);
   competenciaSelecionada = nova;
   document.getElementById("seletor-competencia").value = nova;
+  ordenacaoBase = { campo: null, direcao: 1 };
   await renderizar();
   alert("Competência " + competenciaLabel(nova) + " criada.");
+}
+
+// ------------------------------------------------------------------
+// Diálogo de escolha de mês/ano (<dialog> + <input type="month">)
+// Resolve com "YYYY-MM" ou null se cancelar.
+// ------------------------------------------------------------------
+function pedirCompetencia(valorInicial) {
+  return new Promise((resolve) => {
+    const dlg = document.getElementById("dlg-competencia");
+    const input = document.getElementById("input-competencia");
+    const form = document.getElementById("form-competencia");
+    const btnCancelar = document.getElementById("btn-cancelar-competencia");
+
+    // Fallback se o diálogo não existir no HTML
+    if (!dlg || typeof dlg.showModal !== "function") {
+      const v = window.prompt("Competência (AAAA-MM):", valorInicial);
+      resolve(v ? v.trim() : null);
+      return;
+    }
+
+    input.value = valorInicial;
+    let resolvido = false;
+    const finalizar = (valor) => {
+      if (resolvido) return;
+      resolvido = true;
+      form.removeEventListener("submit", aoEnviar);
+      btnCancelar.removeEventListener("click", aoCancelar);
+      dlg.removeEventListener("close", aoFechar);
+      if (dlg.open) dlg.close();
+      resolve(valor);
+    };
+    const aoEnviar = (e) => {
+      e.preventDefault();
+      finalizar(input.value || null);
+    };
+    const aoCancelar = () => finalizar(null);
+    const aoFechar = () => finalizar(null); // ESC
+
+    form.addEventListener("submit", aoEnviar);
+    btnCancelar.addEventListener("click", aoCancelar);
+    dlg.addEventListener("close", aoFechar);
+    dlg.showModal();
+    input.focus();
+  });
 }
 
 // ------------------------------------------------------------------
@@ -709,6 +828,21 @@ function bindEventos() {
       await renderizar();
     });
   }
+
+  // Ordenação da grade de pendências (vale para as 3 abas)
+  document
+    .querySelectorAll("#tabela-pendencias th[data-sort]")
+    .forEach((th) => {
+      th.addEventListener("click", () => {
+        const campo = th.dataset.sort;
+        if (ordenacaoPendencias.campo === campo) {
+          ordenacaoPendencias.direcao *= -1;
+        } else {
+          ordenacaoPendencias = { campo, direcao: 1 };
+        }
+        renderizarPendencias();
+      });
+    });
 
   document.querySelectorAll("#tabela-base th[data-sort]").forEach((th) => {
     th.addEventListener("click", () => {

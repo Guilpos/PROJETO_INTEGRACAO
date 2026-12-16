@@ -54,17 +54,35 @@
           <table class="tabela-dark" id="tabela-pendencias">
             <thead>
               <tr>
-                <th>Convênio</th>
-                <th>Data de Corte</th>
-                <th>Data de Lançamento</th>
-                <th>Responsável</th>
-                <th>Validação</th>
+                <th data-sort="convenio_nome" data-label="Convênio" class="th-ordenavel">Convênio ▲</th>
+                <th data-sort="competencia" data-label="Competência" class="th-ordenavel">Competência</th>
+                <th data-sort="data_de_corte" data-label="Data de Corte" class="th-ordenavel">Data de Corte</th>
+                <th data-sort="data_de_lancamento" data-label="Data de Lançamento" class="th-ordenavel">Data de Lançamento</th>
+                <th data-sort="lancador_nome" data-label="Responsável" class="th-ordenavel">Responsável</th>
+                <th data-sort="validador_nome" data-label="Validação" class="th-ordenavel">Validação</th>
               </tr>
             </thead>
             <tbody></tbody>
           </table>
         </div>
       </div>
+
+      <!-- Diálogo: nova competência (qualquer mês/ano) -->
+      <dialog id="dlg-competencia" class="dlg-dark">
+        <form id="form-competencia">
+          <strong>Nova competência</strong>
+          <p class="dlg-texto">
+            Escolha o mês/ano. Competências anteriores também são permitidas.
+          </p>
+          <input type="month" id="input-competencia" required />
+          <div class="dlg-acoes">
+            <button type="button" class="btn" id="btn-cancelar-competencia">
+              Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary">Criar</button>
+          </div>
+        </form>
+      </dialog>
 
       <!-- Alertas -->
       <div class="card-dark" id="card-alertas">

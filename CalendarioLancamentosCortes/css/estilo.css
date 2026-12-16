@@ -94,3 +94,21 @@ input[type="date"] { color-scheme: dark; }
 .btn-vermelho { background: var(--vermelho); color: #fff; border-color: var(--vermelho); }
 
 .badge-nao-lanca { color: var(--muted); font-style: italic; font-size: .85rem; }
+
+/* Cabeçalhos ordenáveis (grade de pendências) */
+.th-ordenavel { cursor: pointer; user-select: none; white-space: nowrap; }
+.th-ordenavel:hover { color: var(--text); }
+
+/* Diálogo de nova competência */
+.dlg-dark {
+    background: var(--bg-card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+    min-width: 320px;
+}
+.dlg-dark::backdrop { background: rgba(0, 0, 0, .6); }
+.dlg-texto { color: var(--muted); font-size: .85rem; margin: .5rem 0 .75rem; }
+.dlg-dark input[type="month"] { width: 100%; color-scheme: dark; }
+.dlg-acoes { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }

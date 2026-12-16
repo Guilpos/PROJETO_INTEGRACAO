@@ -18,6 +18,11 @@ let validadores = []; // usuários com cargo = 'validador'
 // Estado de ordenação da base
 let ordenacaoBase = { campo: null, direcao: 1 }; // 1 = asc, -1 = desc
 
+// Pendências de hoje: linhas de TODAS as competências (independe do seletor)
+let linhasPendentes = [];
+// Ordenação da grade de pendências (persiste entre as abas; padrão = convênio A-Z)
+let ordenacaoPendencias = { campo: "convenio_nome", direcao: 1 };
+
 // ------------------------------------------------------------------
 // Linha "NÃO lança": qualquer um dos 4 campos de lançamento vazio
 // ------------------------------------------------------------------
@@ -38,8 +43,21 @@ function linhaCompleta(linha) {
 // ------------------------------------------------------------------
 // Cálculo dos 4 alertas (apenas sobre linhas completas)
 // ------------------------------------------------------------------
+// ALERTAS 3 e 4 — a referência deixou de ser "hoje" e passou a ser a
+// janela da própria competência: [1º dia do mês - 30d, último dia + 30d].
+// Assim competências passadas não "envelhecem" e geram alerta em massa,
+// e o alerta continua pegando o que importa: data digitada errada
+// (ano/mês trocado) — inclusive em planilhas antigas importadas.
+function janelaCompetencia(competencia, limiteDias) {
+  const [ano, mes] = String(competencia).split("-").map(Number);
+  const inicio = new Date(ano, mes - 1, 1);
+  const fim = new Date(ano, mes, 0); // último dia do mês
+  inicio.setDate(inicio.getDate() - limiteDias);
+  fim.setDate(fim.getDate() + limiteDias);
+  return { inicio, fim };
+}
+
 function calcularAlertas(linhas) {
-  const hoje = new Date(hojeBR() + "T00:00:00");
   const LIMITE_DIAS = 30;
 
   const alertas = {
@@ -68,16 +86,12 @@ function calcularAlertas(linhas) {
       alertas.fimDeSemana.push({ ...linha, diaSemana: DIAS_SEMANA[dow] });
     }
 
-    // ALERTA 3 — lançamento distante > 30 dias
-    const diffLanc = Math.abs((lanc - hoje) / (1000 * 60 * 60 * 24));
-    if (diffLanc > LIMITE_DIAS) {
-      alertas.distanciaLancamento.push(linha);
-    }
-
-    // ALERTA 4 — corte distante > 30 dias
-    const diffCorte = Math.abs((corte - hoje) / (1000 * 60 * 60 * 24));
-    if (diffCorte > LIMITE_DIAS) {
-      alertas.distanciaCorte.push(linha);
+    // ALERTAS 3 e 4 — data fora da janela da competência (±30 dias)
+    const comp = linha.competencia || competenciaSelecionada;
+    if (comp) {
+      const { inicio, fim } = janelaCompetencia(comp, LIMITE_DIAS);
+      if (lanc < inicio || lanc > fim) alertas.distanciaLancamento.push(linha);
+      if (corte < inicio || corte > fim) alertas.distanciaCorte.push(linha);
     }
   });
 
@@ -163,6 +177,29 @@ async function carregarCompetencias() {
 }
 
 // ------------------------------------------------------------------
+// Pendências de hoje — busca em TODAS as competências.
+// Traz só o necessário: lança hoje OU corta hoje OU hoje está no período.
+// Os filtros das abas (filtroLancamentosHoje etc.) refinam no cliente.
+// ------------------------------------------------------------------
+async function carregarLinhasPendentes() {
+  const hoje = hojeBR();
+  const { data, error } = await clienteSupabase
+    .from("vw_calendario_completo")
+    .select("*")
+    .or(
+      `data_de_lancamento.eq.${hoje},` +
+        `data_de_corte.eq.${hoje},` +
+        `and(data_de_lancamento.lte.${hoje},data_de_corte.gte.${hoje})`,
+    )
+    .order("convenio_nome");
+  if (error) {
+    console.error(error);
+    return [];
+  }
+  return data || [];
+}
+
+// ------------------------------------------------------------------
 // Carregar as linhas da competência selecionada (via VIEW completa)
 // ------------------------------------------------------------------
 async function carregarLinhas(competencia) {
@@ -191,6 +228,7 @@ function ordenarLinhas(linhas, campo, direcao) {
     const vbVazio = vb === null || vb === undefined || vb === "";
 
     if (vaVazio && vbVazio) return 0;
+    // (vazios sempre no fim, independente da direção)
     if (vaVazio) return 1; // vazio por último
     if (vbVazio) return -1;
 
@@ -199,12 +237,22 @@ function ordenarLinhas(linhas, campo, direcao) {
       va = String(va).slice(0, 10);
       vb = String(vb).slice(0, 10);
     } else {
-      va = String(va).toLowerCase();
-      vb = String(vb).toLowerCase();
+      // localeCompare: acentos e maiúsculas tratados corretamente (pt-BR)
+      return (
+        String(va).localeCompare(String(vb), "pt-BR", { sensitivity: "base" }) *
+        direcao
+      );
     }
 
     if (va < vb) return -1 * direcao;
     if (va > vb) return 1 * direcao;
     return 0;
   });
+}
+
+// ------------------------------------------------------------------
+// Valida o formato de competência YYYY-MM
+// ------------------------------------------------------------------
+function competenciaValida(competencia) {
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(String(competencia || ""));
 }
