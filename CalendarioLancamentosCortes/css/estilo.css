@@ -112,3 +112,18 @@ input[type="date"] { color-scheme: dark; }
 .dlg-texto { color: var(--muted); font-size: .85rem; margin: .5rem 0 .75rem; }
 .dlg-dark input[type="month"] { width: 100%; color-scheme: dark; }
 .dlg-acoes { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+
+/* Diálogo de importação */
+#dlg-importacao { max-width: 560px; }
+#dlg-importacao p { margin: .35rem 0; }
+.dlg-aviso {
+    border: 1px solid #d29922;
+    background: rgba(210, 153, 34, .1);
+    border-radius: 6px;
+    padding: .5rem .75rem;
+    margin-top: .5rem;
+    font-size: .85rem;
+    max-height: 180px;
+    overflow: auto;
+}
+.dlg-aviso ul { margin: .35rem 0 0 1rem; padding: 0; }

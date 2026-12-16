@@ -84,6 +84,23 @@
         </form>
       </dialog>
 
+      <!-- Diálogo: confirmação de importação -->
+      <dialog id="dlg-importacao" class="dlg-dark">
+        <form id="form-importacao">
+          <strong>Confirmar importação</strong>
+          <div id="dlg-importacao-corpo" style="margin-top: 0.5rem"></div>
+          <p class="dlg-texto">
+            Os dados desta competência serão atualizados com a planilha.
+          </p>
+          <div class="dlg-acoes">
+            <button type="button" class="btn" id="btn-cancelar-importacao">
+              Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary">Importar</button>
+          </div>
+        </form>
+      </dialog>
+
       <!-- Alertas -->
       <div class="card-dark" id="card-alertas">
         <div
