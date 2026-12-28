@@ -1,0 +1,23 @@
+FERRAMENTAS DE CONSIGNADO
+
+Publicar no Netlify
+1. Extraia o ZIP.
+2. No painel do Netlify, crie um projeto por envio manual (deploy manually).
+3. Arraste a pasta ferramentas-consignado inteira, sem mudar os nomes dos arquivos.
+Não há comando de build.
+
+Testar no computador antes de publicar
+Abra um terminal nesta pasta, rode "python -m http.server 8000" e acesse
+http://localhost:8000. Abrir o index.html com dois cliques não funciona.
+
+Rede
+O navegador precisa acessar cdn.jsdelivr.net, de onde vem o Python (Pyodide 0.27.7).
+
+Onde mexer
+py/divisor.py, juntador.py, gov_sc.py, consigfacil.py   regras de cada ferramenta
+py/comum.py e py/motor.py                               partes compartilhadas
+app.js                                                  textos e campos das telas
+Ferramenta nova: crie py/nome.py com a função executar(entradas, opcoes, saida, avisar)
+e inclua o nome em FERRAMENTAS (app.js e py/motor.py) e em MODULOS (worker.js).
+
+Não coloque senhas nem planilhas nesta pasta: tudo nela fica acessível pelo site.

@@ -271,3 +271,109 @@ input[type="date"] {
   margin: 0.35rem 0 0 1rem;
   padding: 0;
 }
+.dlg-aviso ul {
+  margin: 0.35rem 0 0 1rem;
+  padding: 0;
+}
+
+/* ============================================================
+   MODO DIURNO — ativo quando <html data-tema="claro">
+   ============================================================ */
+:root[data-tema="claro"] {
+  --bg: #ffffff;
+  --bg-card: #ffffff;
+  --bg-elev: #f8f8f7;
+  --border: #e8e5e2;
+  --text: #2f2d2b;
+  --muted: #6b6763;
+  --vermelho: #c9343f;
+  --verde: #1a7f4b;
+  --verde-claro: #17623f;
+  --azul: #2467a8;
+  color-scheme: light;
+}
+[data-tema="claro"] input,
+[data-tema="claro"] select {
+  background: #f1f0ee;
+  border-color: #d7d3cf;
+}
+[data-tema="claro"] input:focus,
+[data-tema="claro"] select:focus {
+  border-color: var(--azul);
+}
+[data-tema="claro"] input[type="date"],
+[data-tema="claro"] .dlg-dark input[type="month"] {
+  color-scheme: light;
+}
+
+[data-tema="claro"] .btn {
+  background: #fff;
+  border-color: #d7d3cf;
+}
+[data-tema="claro"] .btn:hover {
+  border-color: var(--azul);
+}
+[data-tema="claro"] .btn-primary {
+  background: var(--azul);
+  border-color: var(--azul);
+  color: #fff;
+}
+[data-tema="claro"] .btn-vermelho {
+  background: var(--vermelho);
+  border-color: var(--vermelho);
+  color: #fff;
+}
+
+/* Abas em linha, com sublinhado vermelho na ativa */
+[data-tema="claro"] .tabs {
+  gap: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+[data-tema="claro"] .tab {
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 0.5rem 0.15rem;
+  margin-bottom: -1px;
+}
+[data-tema="claro"] .tab:hover {
+  color: var(--vermelho);
+}
+[data-tema="claro"] .tab.ativa {
+  color: var(--vermelho);
+  border-bottom-color: var(--vermelho);
+}
+
+[data-tema="claro"] .aviso-verde {
+  background: #f1fbf6;
+  border-color: #f1fbf6;
+  font-weight: 600;
+}
+
+/* Título dos alertas: o app.js define a cor direto no elemento */
+[data-tema="claro"] #lista-alertas > strong {
+  color: var(--vermelho) !important;
+}
+[data-tema="claro"] .dlg-dark::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* Aba Esteiras */
+.barra-esteiras {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+.barra-esteiras input {
+  flex: 1;
+  min-width: 240px;
+}
+.tabela-dark .acoes-esteira {
+  text-align: right;
+  white-space: nowrap;
+  width: 1%;
+}

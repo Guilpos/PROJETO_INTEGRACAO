@@ -140,6 +140,32 @@
         </div>
       </div>
 
+      <!-- Esteiras para lançamento -->
+      <div class="card-dark" id="card-esteiras" hidden>
+        <div class="barra-esteiras">
+          <input
+            type="text"
+            id="busca-esteira"
+            placeholder="🔍 Buscar esteira pelo nome..."
+          />
+          <span class="dlg-texto" id="contador-esteiras"></span>
+          <button type="button" class="btn btn-primary" id="btn-nova-esteira">
+            + Adicionar esteira
+          </button>
+        </div>
+        <div style="max-height: 320px; overflow: auto">
+          <table class="tabela-dark" id="tabela-esteiras">
+            <thead>
+              <tr>
+                <th>Nome da Esteira</th>
+                <th class="acoes-esteira">Ações</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- Diálogo: nova competência (qualquer mês/ano) -->
       <dialog id="dlg-competencia" class="dlg-dark">
         <form id="form-competencia">
