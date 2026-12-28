@@ -195,6 +195,13 @@ async function renderizar() {
 }
 
 function renderizarPendencias() {
+  // A aba de esteiras troca a grade de pendências pelo painel próprio
+  const naEsteira = abaAtiva === "esteiras";
+  document.getElementById("card-esteiras").hidden = !naEsteira;
+  document.getElementById("card-pendencias").hidden = naEsteira;
+  document.getElementById("aviso-pendencias").hidden = naEsteira;
+  if (naEsteira) return;
+
   let linhas;
   // Fonte = linhasPendentes (TODAS as competências), não linhasBase
   if (abaAtiva === "lancamentos")
@@ -919,6 +926,7 @@ function bindEventos() {
       tab.classList.add("ativa");
       abaAtiva = tab.dataset.tab;
       renderizarPendencias();
+      if (abaAtiva === "esteiras") abrirAbaEsteiras();
     });
   });
 

@@ -4,6 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Calendário de Lançamentos</title>
+    <!-- Aplica o tema salvo ANTES de desenhar a página (evita piscar) -->
+    <script>
+      try {
+        if (localStorage.getItem("agenda_tema") === "claro")
+          document.documentElement.dataset.tema = "claro";
+      } catch (e) {}
+    </script>
     <link rel="stylesheet" href="css/estilo.css" />
   </head>
   <body>
@@ -33,6 +40,7 @@
           <button class="btn" id="btn-upload">Importar planilha</button>
           <button class="btn" id="btn-baixar-planilha">Baixar planilha</button>
           <button class="btn" id="btn-novo-convenio">+ Convênio</button>
+          <button type="button" class="btn" id="btn-tema">☀️ Modo diurno</button>
         </div>
       </div>
 
@@ -43,13 +51,14 @@
         </div>
         <div class="tab" data-tab="cortes">✂️ Cortes de Hoje</div>
         <div class="tab" data-tab="periodo">⚠️ Em Período de Lançamento</div>
+        <div class="tab" data-tab="esteiras">🗓️ Esteiras Para Lançamento</div>
       </div>
 
       <!-- Aviso -->
       <div class="aviso-verde" id="aviso-pendencias"></div>
 
       <!-- Grade de pendências -->
-      <div class="card-dark">
+      <div class="card-dark" id="card-pendencias">
         <div style="max-height: 320px; overflow: auto">
           <table class="tabela-dark" id="tabela-pendencias">
             <thead>
@@ -60,6 +69,28 @@
                 <th data-sort="data_de_lancamento" data-label="Data de Lançamento" class="th-ordenavel">Data de Lançamento</th>
                 <th data-sort="lancador_nome" data-label="Responsável" class="th-ordenavel">Responsável</th>
                 <th data-sort="validador_nome" data-label="Validação" class="th-ordenavel">Validação</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Esteiras para lançamento -->
+      <div class="card-dark" id="card-esteiras" hidden>
+        <div class="barra-esteiras">
+          <input type="text" id="busca-esteira" placeholder="🔍 Buscar esteira pelo nome..." />
+          <span class="dlg-texto" id="contador-esteiras"></span>
+          <button type="button" class="btn btn-primary" id="btn-nova-esteira">
+            + Adicionar esteira
+          </button>
+        </div>
+        <div style="max-height: 320px; overflow: auto">
+          <table class="tabela-dark" id="tabela-esteiras">
+            <thead>
+              <tr>
+                <th>Nome da Esteira</th>
+                <th class="acoes-esteira">Ações</th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -214,6 +245,7 @@
        6. upload.js    (leitura de planilha)
        7. app.js       (orquestração)
      ============================================================ -->
+    <script src="js/tema.js"></script>
     <script src="js/supabase-js.js"></script>
     <script src="js/supabase.js"></script>
     <script src="js/auth.js"></script>
@@ -221,5 +253,6 @@
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/upload.js"></script>
     <script src="js/app.js"></script>
+    <script src="js/esteiras.js"></script>
   </body>
 </html>
