@@ -158,11 +158,24 @@ async function recarregarSeletor(competencias) {
 }
 
 async function renderizar() {
-  if (!competenciaSelecionada) return;
+  if (!competenciaSelecionada) {
+    // Sem competência ainda: as pendências continuam funcionando
+    linhasPendentes = await carregarLinhasPendentes();
+    try {
+      renderizarPendencias();
+    } catch (e) {
+      console.error("Pendências:", e);
+    }
+    return;
+  }
   const lbl = document.getElementById("label-competencia");
   if (lbl) lbl.textContent = competenciaLabel(competenciaSelecionada);
 
-  linhasBase = await carregarLinhas(competenciaSelecionada);
+  // Base (competência selecionada) e pendências (todas) em paralelo
+  [linhasBase, linhasPendentes] = await Promise.all([
+    carregarLinhas(competenciaSelecionada),
+    carregarLinhasPendentes(),
+  ]);
 
   try {
     renderizarPendencias();
@@ -182,10 +195,27 @@ async function renderizar() {
 }
 
 function renderizarPendencias() {
+  // A aba de esteiras troca a grade de pendências pelo painel próprio
+  const naEsteira = abaAtiva === "esteiras";
+  document.getElementById("card-esteiras").hidden = !naEsteira;
+  document.getElementById("card-pendencias").hidden = naEsteira;
+  document.getElementById("aviso-pendencias").hidden = naEsteira;
+  if (naEsteira) return;
+
   let linhas;
-  if (abaAtiva === "lancamentos") linhas = filtroLancamentosHoje(linhasBase);
-  else if (abaAtiva === "cortes") linhas = filtroCortesHoje(linhasBase);
-  else linhas = filtroPeriodoLancamento(linhasBase);
+  // Fonte = linhasPendentes (TODAS as competências), não linhasBase
+  if (abaAtiva === "lancamentos")
+    linhas = filtroLancamentosHoje(linhasPendentes);
+  else if (abaAtiva === "cortes") linhas = filtroCortesHoje(linhasPendentes);
+  else linhas = filtroPeriodoLancamento(linhasPendentes);
+
+  if (ordenacaoPendencias.campo) {
+    linhas = ordenarLinhas(
+      linhas,
+      ordenacaoPendencias.campo,
+      ordenacaoPendencias.direcao,
+    );
+  }
 
   const aviso = document.getElementById("aviso-pendencias");
   const hojeTxt = formatarDataBR(hojeBR());
@@ -219,6 +249,9 @@ function renderizarPendencias() {
       escapar(l.convenio_nome) +
       "</td>" +
       "<td>" +
+      (l.competencia ? competenciaLabel(l.competencia) : "—") +
+      "</td>" +
+      "<td>" +
       formatarDataBR(l.data_de_corte) +
       "</td>" +
       "<td>" +
@@ -232,6 +265,18 @@ function renderizarPendencias() {
       "</td>";
     tbody.appendChild(tr);
   });
+  renderizarIndicadoresOrdenacaoPendencias();
+}
+
+function renderizarIndicadoresOrdenacaoPendencias() {
+  document
+    .querySelectorAll("#tabela-pendencias th[data-sort]")
+    .forEach((th) => {
+      th.innerHTML = th.dataset.label;
+      if (ordenacaoPendencias.campo === th.dataset.sort) {
+        th.innerHTML += ordenacaoPendencias.direcao === 1 ? " ▲" : " ▼";
+      }
+    });
 }
 
 function renderizarAlertas() {
@@ -275,12 +320,12 @@ function renderizarAlertas() {
       (it) => formatarDataBR(it.data_de_lancamento) + " (" + it.diaSemana + ")",
     ),
     bloco(
-      "Data de Lançamento com mais de 30 dias de distância",
+      "Data de Lançamento fora do mês da competência (±30 dias)",
       alertas.distanciaLancamento,
       (it) => formatarDataBR(it.data_de_lancamento),
     ),
     bloco(
-      "Data de Corte com mais de 30 dias de distância",
+      "Data de Corte fora do mês da competência (±30 dias)",
       alertas.distanciaCorte,
       (it) => formatarDataBR(it.data_de_corte),
     ),
@@ -504,13 +549,44 @@ async function excluirLinha(id, nomeConvenio) {
 async function criarCompetencia() {
   if (perfilAtual && !podeEditar(perfilAtual)) return;
 
-  const base = competenciaSelecionada || competenciaAtual();
-  const nova = proximaCompetencia(base);
+  // Sugestão inicial: mês seguinte à competência mais recente existente
+  const existentes = await carregarCompetencias(); // desc
+  const sugestao = existentes.length
+    ? proximaCompetencia(existentes[0])
+    : competenciaAtual();
+
+  const nova = await pedirCompetencia(sugestao);
+  if (!nova) return; // cancelou
+
+  if (!competenciaValida(nova)) {
+    alert("Competência inválida. Use o formato mês/ano.");
+    return;
+  }
+
+  // ---- Bloqueio de duplicidade (checagem no front) ----
+  if (existentes.includes(nova)) {
+    const ir = window.confirm(
+      "A competência " +
+        competenciaLabel(nova) +
+        " já existe e não será criada novamente.\n\nDeseja abri-la?",
+    );
+    if (ir) {
+      competenciaSelecionada = nova;
+      document.getElementById("seletor-competencia").value = nova;
+      ordenacaoBase = { campo: null, direcao: 1 };
+      await renderizar();
+    }
+    return;
+  }
+
+  const ehPassada = nova < competenciaAtual();
   const confirmar = window.confirm(
     "Criar a competência " +
       competenciaLabel(nova) +
+      (ehPassada ? " (ANTERIOR ao mês atual)" : "") +
       "?\n" +
-      "Serão criadas as linhas de todos os convênios ativos, em branco.",
+      "Serão criadas as linhas de todos os convênios ativos, em branco." +
+      (ehPassada ? "\nDepois, importe a planilha do período por cima." : ""),
   );
   if (!confirmar) return;
 
@@ -518,7 +594,12 @@ async function criarCompetencia() {
     nova_competencia: nova,
   });
   if (error) {
-    alert("Erro: " + error.message);
+    // 23505 = unique_violation (corrida entre dois usuários)
+    if (error.code === "23505") {
+      alert("A competência " + competenciaLabel(nova) + " já foi criada.");
+    } else {
+      alert("Erro: " + error.message);
+    }
     return;
   }
 
@@ -526,15 +607,60 @@ async function criarCompetencia() {
     alvoTipo: "competencia",
     alvo: competenciaLabel(nova),
     competencia: nova,
-    detalhe: { linhas: data },
+    detalhe: { linhas: data, retroativa: ehPassada },
   });
 
   const competencias = await carregarCompetencias();
   await recarregarSeletor(competencias);
   competenciaSelecionada = nova;
   document.getElementById("seletor-competencia").value = nova;
+  ordenacaoBase = { campo: null, direcao: 1 };
   await renderizar();
   alert("Competência " + competenciaLabel(nova) + " criada.");
+}
+
+// ------------------------------------------------------------------
+// Diálogo de escolha de mês/ano (<dialog> + <input type="month">)
+// Resolve com "YYYY-MM" ou null se cancelar.
+// ------------------------------------------------------------------
+function pedirCompetencia(valorInicial) {
+  return new Promise((resolve) => {
+    const dlg = document.getElementById("dlg-competencia");
+    const input = document.getElementById("input-competencia");
+    const form = document.getElementById("form-competencia");
+    const btnCancelar = document.getElementById("btn-cancelar-competencia");
+
+    // Fallback se o diálogo não existir no HTML
+    if (!dlg || typeof dlg.showModal !== "function") {
+      const v = window.prompt("Competência (AAAA-MM):", valorInicial);
+      resolve(v ? v.trim() : null);
+      return;
+    }
+
+    input.value = valorInicial;
+    let resolvido = false;
+    const finalizar = (valor) => {
+      if (resolvido) return;
+      resolvido = true;
+      form.removeEventListener("submit", aoEnviar);
+      btnCancelar.removeEventListener("click", aoCancelar);
+      dlg.removeEventListener("close", aoFechar);
+      if (dlg.open) dlg.close();
+      resolve(valor);
+    };
+    const aoEnviar = (e) => {
+      e.preventDefault();
+      finalizar(input.value || null);
+    };
+    const aoCancelar = () => finalizar(null);
+    const aoFechar = () => finalizar(null); // ESC
+
+    form.addEventListener("submit", aoEnviar);
+    btnCancelar.addEventListener("click", aoCancelar);
+    dlg.addEventListener("close", aoFechar);
+    dlg.showModal();
+    input.focus();
+  });
 }
 
 // ------------------------------------------------------------------
@@ -653,16 +779,49 @@ async function acionarUpload(arquivo) {
     return;
   }
 
+  const competencia = competenciaSelecionada; // trava o alvo durante o fluxo
   const linhasBrutas = await lerPlanilha(arquivo);
   if (!linhasBrutas.length) {
     alert("Planilha vazia ou sem dados.");
     return;
   }
 
-  const resultado = await importarPlanilha(
-    competenciaSelecionada,
-    linhasBrutas,
-  );
+  // ---- 1) Verificação das datas de corte x competência ----
+  const v = validarCompetenciaPlanilha(competencia, linhasBrutas);
+  const pct = v.percentual === null ? null : v.percentual.toFixed(0) + "%";
+
+  if (!v.aprovada) {
+    await registrarLog("Importação rejeitada", {
+      alvoTipo: "planilha",
+      alvo: arquivo.name,
+      competencia,
+      detalhe: {
+        motivo: "datas de corte desalinhadas com a competência",
+        avaliadas: v.avaliadas,
+        alinhadas: v.alinhadas,
+        percentual: pct,
+        exemplos: v.desalinhadas.slice(0, 10),
+      },
+    });
+    alert(
+      "Importação REJEITADA.\n\n" +
+        "Competência selecionada: " + competenciaLabel(competencia) + "\n" +
+        "Datas de corte alinhadas: " + v.alinhadas + " de " + v.avaliadas +
+        " (" + pct + ") — é preciso mais da metade.\n\n" +
+        "Exemplos fora do mês " + competencia.slice(5, 7) + "/" + competencia.slice(0, 4) + ":\n" +
+        v.desalinhadas.slice(0, 5)
+          .map((d) => "• " + d.nome + ": " + (dataIsoValida(d.valor) ? formatarDataBR(d.valor) : '"' + d.valor + '"') + " (" + d.motivo + ")")
+          .join("\n") +
+        "\n\nConfira se a planilha é desta competência ou selecione a competência correta.",
+    );
+    return;
+  }
+
+  // ---- 2) Confirmação ----
+  const confirmou = await confirmarImportacao(arquivo, v);
+  if (!confirmou) return;
+
+  const resultado = await importarPlanilha(competencia, linhasBrutas);
   if (!resultado.ok) {
     alert("Erro: " + resultado.erro);
     return;
@@ -672,8 +831,15 @@ async function acionarUpload(arquivo) {
 
   await registrarLog("Importou planilha", {
     alvoTipo: "planilha",
-    alvo: competenciaLabel(competenciaSelecionada),
-    detalhe: { linhas: resultado.resultados.length, novos_convenios: criados },
+    alvo: competenciaLabel(competencia),
+    competencia,
+    detalhe: {
+      arquivo: arquivo.name,
+      linhas: resultado.resultados.length,
+      novos_convenios: criados,
+      datas_alinhadas: v.alinhadas + "/" + v.avaliadas,
+      desalinhadas: v.desalinhadas.length,
+    },
   });
 
   alert(
@@ -684,6 +850,68 @@ async function acionarUpload(arquivo) {
       " convênio(s) novo(s) criado(s).",
   );
   await renderizar();
+}
+
+// ------------------------------------------------------------------
+// Tela de confirmação da importação (<dialog>). Resolve true/false.
+// ------------------------------------------------------------------
+function confirmarImportacao(arquivo, v) {
+  return new Promise((resolve) => {
+    const dlg = document.getElementById("dlg-importacao");
+    const corpo = document.getElementById("dlg-importacao-corpo");
+    const form = document.getElementById("form-importacao");
+    const btnCancelar = document.getElementById("btn-cancelar-importacao");
+
+    const verif =
+      v.avaliadas === 0
+        ? "Nenhuma data de corte para verificar (planilha sem datas)."
+        : v.alinhadas + " de " + v.avaliadas + " datas de corte alinhadas (" +
+          v.percentual.toFixed(0) + "%).";
+
+    if (!dlg || typeof dlg.showModal !== "function") {
+      resolve(window.confirm(
+        "Importar \"" + arquivo.name + "\" na competência " +
+          competenciaLabel(v.competencia) + "?\n" + verif,
+      ));
+      return;
+    }
+
+    let html =
+      "<p>Competência de destino: <strong>" + escapar(competenciaLabel(v.competencia)) + "</strong></p>" +
+      "<p>Arquivo: <strong>" + escapar(arquivo.name) + "</strong> — " + v.totalLinhas + " linha(s)</p>" +
+      "<p>Verificação: " + escapar(verif) + "</p>";
+    if (v.isentos) html += "<p class=\"dlg-texto\">" + v.isentos + " convênio(s) isento(s) (corte no mês anterior).</p>";
+    if (v.semCorte) html += "<p class=\"dlg-texto\">" + v.semCorte + " linha(s) sem data de corte (não avaliadas).</p>";
+    if (v.desalinhadas.length) {
+      html += "<div class=\"dlg-aviso\"><strong>⚠️ " + v.desalinhadas.length +
+        " convênio(s) com data de corte fora de " + v.competencia.slice(5, 7) + "/" + v.competencia.slice(0, 4) +
+        " — serão importados assim:</strong><ul>" +
+        v.desalinhadas.slice(0, 10).map((d) =>
+          "<li>" + escapar(d.nome) + ": " + escapar(dataIsoValida(d.valor) ? formatarDataBR(d.valor) : d.valor) + " (" + d.motivo + ")</li>").join("") +
+        (v.desalinhadas.length > 10 ? "<li>… e mais " + (v.desalinhadas.length - 10) + "</li>" : "") +
+        "</ul></div>";
+    }
+    corpo.innerHTML = html;
+
+    let feito = false;
+    const fim = (ok) => {
+      if (feito) return;
+      feito = true;
+      form.removeEventListener("submit", aoEnviar);
+      btnCancelar.removeEventListener("click", aoCancelar);
+      dlg.removeEventListener("close", aoFechar);
+      if (dlg.open) dlg.close();
+      resolve(ok);
+    };
+    const aoEnviar = (e) => { e.preventDefault(); fim(true); };
+    const aoCancelar = () => fim(false);
+    const aoFechar = () => fim(false); // ESC
+    form.addEventListener("submit", aoEnviar);
+    btnCancelar.addEventListener("click", aoCancelar);
+    dlg.addEventListener("close", aoFechar);
+    dlg.showModal();
+    btnCancelar.focus(); // foco no Cancelar: Enter acidental não importa
+  });
 }
 
 // ------------------------------------------------------------------
@@ -698,6 +926,7 @@ function bindEventos() {
       tab.classList.add("ativa");
       abaAtiva = tab.dataset.tab;
       renderizarPendencias();
+      if (abaAtiva === "esteiras") abrirAbaEsteiras();
     });
   });
 
@@ -709,6 +938,21 @@ function bindEventos() {
       await renderizar();
     });
   }
+
+  // Ordenação da grade de pendências (vale para as 3 abas)
+  document
+    .querySelectorAll("#tabela-pendencias th[data-sort]")
+    .forEach((th) => {
+      th.addEventListener("click", () => {
+        const campo = th.dataset.sort;
+        if (ordenacaoPendencias.campo === campo) {
+          ordenacaoPendencias.direcao *= -1;
+        } else {
+          ordenacaoPendencias = { campo, direcao: 1 };
+        }
+        renderizarPendencias();
+      });
+    });
 
   document.querySelectorAll("#tabela-base th[data-sort]").forEach((th) => {
     th.addEventListener("click", () => {
@@ -741,7 +985,12 @@ function bindEventos() {
     bUpload.addEventListener("click", () => inUpload && inUpload.click());
   if (inUpload)
     inUpload.addEventListener("change", (e) => {
-      if (e.target.files.length) acionarUpload(e.target.files[0]);
+      if (!e.target.files.length) return;
+      const arq = e.target.files[0];
+      // Limpa o campo: escolher o MESMO arquivo de novo volta a disparar
+      // o evento (e, portanto, a verificação completa).
+      e.target.value = "";
+      acionarUpload(arq);
     });
   if (bToggle)
     bToggle.addEventListener("click", () => {

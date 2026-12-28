@@ -27,6 +27,10 @@ async function lerPlanilha(arquivo) {
   const linhas = XLSX.utils.sheet_to_json(primeiraAba, {
     defval: "",
     raw: false,
+    // Células de DATA formatadas como ISO. Sem isso, o SheetJS usa o
+    // formato padrão "m/d/yy" (ex.: "1/26/27"), que normalizarData não
+    // reconhece. CSV não é afetado (texto continua como veio).
+    dateNF: "yyyy-mm-dd",
   });
   return linhas;
 }
@@ -148,4 +152,98 @@ async function importarPlanilha(competencia, linhasBrutas, aoProcessar) {
     console.error("Falha inesperada no importar_planilha:", e);
     return { ok: false, erro: e.message || String(e) };
   }
+}
+
+// ============================================================
+// VALIDAÇÃO DE SEGURANÇA — datas de corte x competência
+// ------------------------------------------------------------
+// Regras:
+//  - só entram na conta linhas com nome E data de corte preenchida;
+//  - convênios da lista CONVENIOS_CORTE_MES_ANTERIOR são isentos
+//    (corte cai no mês anterior à competência);
+//  - data inválida (31/02, texto etc.) conta como DESALINHADA;
+//  - aprovada se alinhadas > 50% (empate = rejeitada);
+//  - nenhuma data avaliável => aprovada (planilha só de responsáveis).
+// ============================================================
+const CONVENIOS_CORTE_MES_ANTERIOR = [
+  "PREF. DUQUE DE CAXIAS",
+  "PREF. DUQUE DE CAXIAS - COTAR",
+  "GOV. ESPÍRITO SANTO",
+  "PREF. PINDARÉ-MIRIM",
+  "GOV. RIO GRANDE DO NORTE",
+  "GOV. MARANHÃO",
+  "GOV. MG - CBMMG",
+  "GOV. MG - PMMG",
+  "GOV. MG - IPSM",
+];
+
+// Normaliza nome p/ comparação: sem acento, maiúsculo, sem pontuação/espaços extras
+function chaveNomeConvenio(nome) {
+  return String(nome || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, " ")
+    .trim();
+}
+
+const _isentosCorte = new Set(
+  CONVENIOS_CORTE_MES_ANTERIOR.map(chaveNomeConvenio),
+);
+
+function ehIsentoValidacaoCorte(nome) {
+  return _isentosCorte.has(chaveNomeConvenio(nome));
+}
+
+// 'YYYY-MM-DD' -> true só se a data existir no calendário
+function dataIsoValida(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+  if (!m) return false;
+  const [a, mes, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(a, mes - 1, d);
+  return (
+    dt.getFullYear() === a && dt.getMonth() === mes - 1 && dt.getDate() === d
+  );
+}
+
+function validarCompetenciaPlanilha(competencia, linhasBrutas) {
+  const linhas = normalizarLinhas(linhasBrutas).filter((l) => l.nome !== "");
+
+  const r = {
+    competencia,
+    totalLinhas: linhas.length,
+    semCorte: 0,
+    isentos: 0,
+    avaliadas: 0,
+    alinhadas: 0,
+    desalinhadas: [], // { nome, valor, motivo }
+    percentual: null,
+    aprovada: true,
+  };
+
+  linhas.forEach((l) => {
+    const valor = String(l.data_corte || "").trim();
+    if (!valor) {
+      r.semCorte++;
+      return;
+    }
+    if (ehIsentoValidacaoCorte(l.nome)) {
+      r.isentos++;
+      return;
+    }
+    r.avaliadas++;
+    if (!dataIsoValida(valor)) {
+      r.desalinhadas.push({ nome: l.nome, valor, motivo: "data inválida" });
+    } else if (valor.slice(0, 7) !== competencia) {
+      r.desalinhadas.push({ nome: l.nome, valor, motivo: "fora do mês" });
+    } else {
+      r.alinhadas++;
+    }
+  });
+
+  if (r.avaliadas > 0) {
+    r.percentual = (r.alinhadas / r.avaliadas) * 100;
+    r.aprovada = r.alinhadas * 2 > r.avaliadas; // estritamente > 50%
+  }
+  return r;
 }
